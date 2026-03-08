@@ -1,0 +1,6 @@
+streamlit>=1.40
+pandas>=2.0
+requests>=2.31
+networkx>=3.2
+pyvis>=0.3.2
+ipywidgets>=8.0
