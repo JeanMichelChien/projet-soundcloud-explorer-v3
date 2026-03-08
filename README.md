@@ -1,99 +1,99 @@
 # SoundCloud Liked Artists Explorer
 
-Notebook project to discover artists from a SoundCloud account's like graph.
+Discover artists from a SoundCloud profile by building a 2-hop like graph:
 
-The workflow starts from one profile, gathers its liked artists (seed artists), then expands to the artists liked by those seeds (second degree). From that second degree, it highlights **artists to discover**: artists liked by seed artists but not directly liked by the original account.
+- `seed artists`: artists directly liked by the target profile.
+- `known artists`: artists already liked by the target profile, also liked by seed artists.
+- `artists to discover`: artists liked by seed artists, but not by the target profile.
+
+This repo now supports both:
+
+- notebook workflow: `soundcloud_liked_artists.ipynb`
+- Streamlit app: `streamlit_app.py`
+
+Architecture diagram: [docs/architecture.md](docs/architecture.md)
 
 ## Setup
 
 ```bash
 cd "projet soundcloud explorer v3"
+python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -U requests networkx pyvis ipywidgets
+python -m pip install -U pip
+python -m pip install -r requirements.txt
 ```
 
-Open and run `soundcloud_liked_artists.ipynb` in order.
+## Run The Streamlit App
 
-## Notebook GUI Controls
+```bash
+source .venv/bin/activate
+streamlit run streamlit_app.py
+```
 
-Near the top of the notebook, there is an optional control panel (ipywidgets) with:
-
-- profile, default cache profile, data mode (`auto` / `cache` / `scrape`)
-- quick-test toggle and scraping limits
-- graph scope (`focused` / `all`) and heavy-render thresholds
-
-Press **Apply settings** to update `NOTEBOOK_CONFIG`, then run the notebook cells normally.
-
-## Data Source Modes
-
-In the notebook config cell:
+Sidebar controls (v1):
 
 - `profile`
-- `default_cache_profile`
-- `data_mode`
+- `data_mode` (`auto` / `cache` / `scrape`)
+- `graph_scope_mode` (`focused` / `all`)
+- `max_seed_artists`
+- `max_discover`
+- `max_known`
+- scrape confirmation guard
+- all-mode heavy-render confirmation
 
-Supported values for `data_mode`:
+Main panels:
 
-- `"auto"`: uses cache for the default profile, scraping for any other profile.
-- `"cache"`: cache-only mode (no network calls).
-- `"scrape"`: live scraping mode.
+- metrics (`seed`, `known`, `discover`, nodes, edges)
+- ranked known/discover tables (multi-seed-supported artists first)
+- embedded interactive graph (PyVis + `graph_ui_template.py`)
+- downloads for `liked_artist_graph.html` and `artists_to_discover.txt`
 
-Cache files used:
+## Data Modes
 
-- `liked_artists.json` for first-degree artists.
-- `seed_artist_likes_cache.json` for second-degree seed likes.
+- `auto`: cache for default profile (`luigi28000`), scrape otherwise.
+- `cache`: cache only (no network calls).
+- `scrape`: live fetch, then cache update.
+
+Guard behavior:
+
+- scrape is blocked unless explicit confirmation is enabled in the app.
 
 ## Notebook Flow
 
-1. Resolve profile and load first-degree liked artists (`artists`).
-2. Build second-degree edges from seed artists (`edges`).
-3. Compute `artists_to_discover_ranked` (not already liked by the original account).
-4. Build and export interactive graph to HTML.
+1. First-degree fetch (`liked_artists.json`)
+2. Second-degree seed expansion (`seed_artist_likes_cache.json`)
+3. Ranking (`artists_to_discover_ranked`, known overlap)
+4. Graph filtering (`focused`/`all`) + HTML export
 
-## Graph Scope Controls
+## Graph Scope
 
-Graph controls are in the graph filtering/export cells:
+- `focused` (default): sampled/capped for browser performance.
+- `all`: include all seed + known + discover nodes.
 
-- `graph_scope_mode = "focused"` or `"all"`
-- `all_mode_confirm_heavy = False`
-- `heavy_node_threshold = 12000`
-- `heavy_edge_threshold = 50000`
+Heavy guard:
 
-Behavior:
-
-- `focused` (default): sampled/capped graph for readability and browser performance.
-- `all`: includes all nodes (seed + known + artists to discover).
-
-Safety guard:
-
-- If `graph_scope_mode == "all"` and counts exceed thresholds, HTML generation is blocked unless `all_mode_confirm_heavy = True`.
+- if all-mode exceeds thresholds, graph generation is blocked unless explicitly confirmed.
 
 ## Output Files
 
-- `liked_artists.json`: first-degree liked artists.
-- `seed_artist_likes_cache.json`: cached second-degree likes for seed artists.
-- `artists_to_discover.txt`: text export of suggested artists.
-- `liked_artist_graph.html`: interactive graph.
+- `liked_artists.json`
+- `seed_artist_likes_cache.json`
+- `artists_to_discover.txt`
+- `liked_artist_graph.html`
 
-## Performance Guidance
+## Cache In GitHub (v1)
 
-- Use `focused` mode for everyday exploration.
-- Use `all` mode only when you explicitly need full coverage and can tolerate heavy rendering.
-- For large profiles, keep `quick_test = True` while iterating settings.
+For v1 simplicity, full cache files are kept in the repository:
 
-## Sharing On GitHub (Secrets + Privacy)
+- `liked_artists.json`
+- `seed_artist_likes_cache.json`
 
-- No API key or token is required in this project.
-- The SoundCloud `client_id` is resolved dynamically at runtime and is not stored as a secret in the repo.
-- A `.gitignore` is included to avoid committing local/generated exports (`liked_artists.json`, cache files, graph HTML, etc.).
-- If you already tracked those files in git, untrack them before sharing:
+No SoundCloud API secret is stored. The `client_id` is resolved at runtime from SoundCloud web assets.
 
-```bash
-git rm --cached liked_artists.json seed_artist_likes_cache.json artists_to_discover.txt liked_artist_graph.html
-```
+## Deploy On Streamlit Community Cloud
 
-- Before publishing the notebook, clear outputs if you do not want to share personal listening-derived results:
-
-```bash
-jupyter nbconvert --ClearOutputPreprocessor.enabled=True --inplace soundcloud_liked_artists.ipynb
-```
+1. Push this repo to GitHub.
+2. In Streamlit Community Cloud, create a new app from the repo.
+3. Set entrypoint to `streamlit_app.py`.
+4. Deployment should install from `requirements.txt`.
+5. Keep cache files in the repo so cache-first mode works on cold start.
