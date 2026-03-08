@@ -1,0 +1,14 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+.env.*
+
+# Local/generated notebook outputs and personal exports
+liked_artists.json
+seed_artist_likes_cache.json
+seed_artist_likes_cache.quicktest.json
+artists_to_discover.txt
+liked_artist_graph.html
