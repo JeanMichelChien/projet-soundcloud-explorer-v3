@@ -18,7 +18,10 @@ from app_core import (
 
 st.set_page_config(page_title="SoundCloud Liked Artists Explorer", layout="wide")
 st.title("SoundCloud Liked Artists Explorer")
-st.caption("Cache-first app for exploring seed artists, known overlaps, and artists to discover.")
+st.caption(
+    "Turn likes into discovery. This app builds a graph from your SoundCloud profile, highlights "
+    "artists you already know, and ranks new artists by shared audience overlap."
+)
 
 defaults = AppConfig()
 
