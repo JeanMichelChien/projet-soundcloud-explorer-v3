@@ -10,3 +10,23 @@ __pycache__/
 seed_artist_likes_cache.quicktest.json
 artists_to_discover.txt
 liked_artist_graph.html
+
+# Local secrets and environment
+!.env.example
+
+# OS, editor, and IDE metadata
+.vscode/
+.idea/
+
+# Python/runtime artifacts
+*.py[cod]
+.pytest_cache/
+.venv*/
+venv/
+.deps/
+
+# Logs, local outputs, and notebooks
+*.log
+artifacts/
+playwright-report/
+test-results/
